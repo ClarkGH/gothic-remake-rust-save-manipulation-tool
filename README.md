@@ -8,10 +8,15 @@ Done to make my life easier while the devs work through their bugs. AI is being 
 
 It doesn't. But here's how you can run it.
 
+**You will need your own copy of liboo2corelinux64.so.9** (linux only pre-alpha). Unless someone has an MIT Kraken decoder, using ooz or any other decryption software will require me to change the license from MIT to GPL.
+
 ```text
+$ export OODLE_LIB=/path/to/liboo2corelinux64.so.9
 $ crate build --release
-$ ./target/release/gothic-save info /path/to/G1R-##.sav
+$ cargo test -p gothic-save
 ```
+
+If you've linked the .so, you should see a proper build.
 
 ## Remaining Work for Alpha
 

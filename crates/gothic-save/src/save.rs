@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::{Error, Result};
+use crate::{Result};
 
 #[derive(Debug)]
 pub struct Save {

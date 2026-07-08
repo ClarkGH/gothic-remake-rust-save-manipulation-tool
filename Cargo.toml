@@ -13,3 +13,4 @@ repository = "https://github.com/ClarkGH/gothic-remake-rust-save-manipulation-to
 anyhow = "1"
 thiserror = "2"
 clap = { version = "4", features = ["derive"] }
+libloading = "0.8"
