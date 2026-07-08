@@ -102,6 +102,8 @@ gothic-remake-rust-save-manipulation-tool/
 └── README.md
 ```
 
+___
+
 ## Security and risks
 
 Your save data may become malformed. **Always make a backup save.**
@@ -158,9 +160,10 @@ or place it at `~/.config/gothic-save/liboo2corelinux64.so.9`.
 rg --files "$HOME/.steam/debian-installation/steamapps/compatdata" | rg '/Saved/SaveGames/G1R-[0-9]{3}\.sav$'
 ```
 
-- Windows whould be a lot easier to find
+- Windows saves are a lot easier to find with cmd
 
-```shell
-
+```bash
+dir "%LOCALAPPDATA%\G1R\Saved\SaveGames\G1R-*.sav"
 ```
+
 - [Idea "stolen" from Xetoxyc's web application](https://github.com/Xetoxyc/gothic-remake-savegame-editor/tree/main)
