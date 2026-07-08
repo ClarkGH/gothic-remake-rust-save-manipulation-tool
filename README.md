@@ -31,9 +31,12 @@ gothic-remake-rust-save-manipulation-tool/
 ├── crates/
 │   ├── gothic-save/        # library
 │   │   └── src/
-│   │       ├── lib.rs      # re-exports Save, Error
-│   │       ├── save.rs     # raw byte read/write only
-│   │       └── error.rs    # Io + InvalidFormat
+│   │       ├── container.rs # Savefile parsing
+│   │       ├── error.rs    # Io + Invalid Format
+│   │       ├── lib.rs      # re-exports Save, Error, Oodle
+│   │       ├── limits.rs   # constraints
+│   │       ├── oodle.rs    # oodle compress/decompress
+│   │       └── save.rs     # raw byte read/write only
 │   └── gothic-save-cli/    # binary
 │       └── src/main.rs     # `gothic-save info <path>`
 └── README.md
@@ -42,21 +45,6 @@ gothic-remake-rust-save-manipulation-tool/
 ### Oodle?
 
 Gothic 1 Remake savefiles are roughly "containers" that have 4 components. Containers consist of headers, a chunk table, compressed blobs, and a trailer of bytes. The header holds metadata, the chunks are compressed via Oodle Kraken, and then followed by the trailer.
-
-┌─────────────────────────────────────────────
-│  HEADER (plaintext-ish metadata)
-│    - "Oodle" marker
-│    - total uncompressed size (appears twice)
-│    - total compressed size
-│    - chunk table: (comp_len, unc_len) pairs
-├─────────────────────────────────────────────
-│  COMPRESSED CHUNKS (Oodle Kraken)
-│    chunk 0: up to 128 KiB uncompressed
-│    chunk 1: ...
-│    chunk N: ...
-├─────────────────────────────────────────────
-│  TRAILER (bytes after compressed data)
-└─────────────────────────────────────────────
 
 ### Remaining Work for Alpha
 
@@ -164,18 +152,6 @@ Full implementation requirement summary:
 - Canonical Oodle path reported by `gothic-save doctor`
 - Optional source hash in sidecar to detect save/sidecar mismatch
 - `cargo audit` in CI once dependencies are added
-
-### Oodle setup (when implemented)
-
-Copy `liboo2corelinux64.so.9` from your game install, then either:
-
-```bash
-export OODLE_LIB=/path/to/liboo2corelinux64.so.9
-```
-
-or place it at `~/.config/gothic-save/liboo2corelinux64.so.9`.
-
-**Linux builds target x86_64.** ARM hosts need an amd64 binary and `.so`, or an equivalent setup.
 
 ---
 
