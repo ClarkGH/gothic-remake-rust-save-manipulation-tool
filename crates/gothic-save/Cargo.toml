@@ -8,5 +8,4 @@ description = "Gothic 1 Remake save file parsing and manipulation"
 [dependencies]
 thiserror.workspace = true
 libloading.workspace = true
-
-# byteorder or zerocopy later, when we parse binary fields
+byteorder.workspace = true

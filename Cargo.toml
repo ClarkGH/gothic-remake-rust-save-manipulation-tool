@@ -14,3 +14,4 @@ anyhow = "1"
 thiserror = "2"
 clap = { version = "4", features = ["derive"] }
 libloading = "0.8"
+byteorder = "1.5"

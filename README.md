@@ -6,29 +6,68 @@ Done to make my life easier while the devs work through their bugs. AI is being 
 
 ## But how does it work?
 
-It doesn't. But here's how you can run it.
+It doesn't. TBD.
+
+The aim is to take a savefile, decompress it into an editable blob, edit, then recompress it back into a G1R-###.sav container.
 
 **You will need your own copy of liboo2corelinux64.so.9** (linux only pre-alpha). Unless someone has an MIT Kraken decoder, using ooz or any other decryption software will require me to change the license from MIT to GPL.
 
+In your CLI:
+
 ```text
-$ export OODLE_LIB=/path/to/liboo2corelinux64.so.9
-$ crate build --release
-$ cargo test -p gothic-save
+export OODLE_LIB=/path/to/liboo2corelinux64.so.9
+cargo build --release
+cargo test -p gothic-save
 ```
 
 If you've linked the .so, you should see a proper build.
 
-## Remaining Work for Alpha
+## File Structure
 
-1. Oodle FFI, decompress/rebuild
-2. Validate + export lists
-3. Apply pipeline + pack
-4. Security pentest and considerations
-5. Documentation
+```text
+gothic-remake-rust-save-manipulation-tool/
+├── Cargo.toml              # workspace: gothic-save + gothic-save-cli
+├── rust-toolchain.toml     # Rust 1.85.0
+├── crates/
+│   ├── gothic-save/        # library
+│   │   └── src/
+│   │       ├── lib.rs      # re-exports Save, Error
+│   │       ├── save.rs     # raw byte read/write only
+│   │       └── error.rs    # Io + InvalidFormat
+│   └── gothic-save-cli/    # binary
+│       └── src/main.rs     # `gothic-save info <path>`
+└── README.md
+```
 
-## Proposed E2E Alpha flow
+### Oodle?
 
-### Overall flow
+Gothic 1 Remake savefiles are roughly "containers" that have 4 components. Containers consist of headers, a chunk table, compressed blobs, and a trailer of bytes. The header holds metadata, the chunks are compressed via Oodle Kraken, and then followed by the trailer.
+
+┌─────────────────────────────────────────────
+│  HEADER (plaintext-ish metadata)
+│    - "Oodle" marker
+│    - total uncompressed size (appears twice)
+│    - total compressed size
+│    - chunk table: (comp_len, unc_len) pairs
+├─────────────────────────────────────────────
+│  COMPRESSED CHUNKS (Oodle Kraken)
+│    chunk 0: up to 128 KiB uncompressed
+│    chunk 1: ...
+│    chunk N: ...
+├─────────────────────────────────────────────
+│  TRAILER (bytes after compressed data)
+└─────────────────────────────────────────────
+
+### Remaining Work for Alpha
+
+1. Validate + export lists
+2. Apply pipeline + pack
+3. Security pentest and considerations
+4. Documentation
+
+### Proposed E2E Alpha flow
+
+#### Overall flow
 
 ```mermaid
 graph LR
@@ -45,7 +84,7 @@ graph LR
   end
 ```
 
-### Export pipeline
+#### Export pipeline
 
 ```mermaid
 
@@ -66,7 +105,7 @@ flowchart TB
 
 ```
 
-### Pack Pipeline
+#### Pack Pipeline
 
 ```mermaid
 flowchart TB
@@ -90,24 +129,7 @@ flowchart TB
   pack_flow --> out
 ```
 
-## File Structure
-
-```text
-gothic-remake-rust-save-manipulation-tool/
-├── Cargo.toml              # workspace: gothic-save + gothic-save-cli
-├── rust-toolchain.toml     # Rust 1.85.0
-├── crates/
-│   ├── gothic-save/        # library
-│   │   └── src/
-│   │       ├── lib.rs      # re-exports Save, Error
-│   │       ├── save.rs     # raw byte read/write only
-│   │       └── error.rs    # Io + InvalidFormat
-│   └── gothic-save-cli/    # binary
-│       └── src/main.rs     # `gothic-save info <path>`
-└── README.md
-```
-
-___
+---
 
 ## Security and risks
 

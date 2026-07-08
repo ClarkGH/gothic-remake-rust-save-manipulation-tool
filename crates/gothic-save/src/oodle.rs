@@ -88,7 +88,7 @@ impl Oodle {
     fn load_from_path(path: &Path) -> Result<Self> {
         let canonical = std::fs::canonicalize(path)?;
 
-        // SAFETY: Path from resolve_library_path only; trusted Oodle .so per AGENTS.md.
+        // SAFETY: Path from resolve_library_path only; trusted Oodle .so
         let lib = unsafe { Library::new(&canonical) }.map_err(|source| Error::OodleLoad {
             path: canonical.display().to_string(),
             source,
