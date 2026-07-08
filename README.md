@@ -1,16 +1,20 @@
 # Gothic 1 Remake: Save manipulation tool
 
-CLI tool for decompression, modification, and the recompression Gothic 1 Remake Save Files. In pre-alpha state. Doesn't do anything. Might never.
+CLI tool for decompression, modification, and recompression of Gothic 1 Remake save files. In pre-alpha state — only `gothic-save info` works today.
 
-Done to make my life easier while the devs work through their bugs.
+Done to make my life easier while the devs work through their bugs. AI is being used for brainstorming, not for implementation.
 
 ## Remaining Work for Alpha
 
 1. Oodle FFI, decompress/rebuild
 2. Validate + export lists
 3. Apply pipeline + pack
+4. Security pentest and considerations
+5. Documentation
 
 ## Proposed E2E Alpha flow
+
+### Overall flow
 
 ```mermaid
 graph LR
@@ -84,9 +88,55 @@ gothic-remake-rust-save-manipulation-tool/
 │   │       ├── lib.rs      # re-exports Save, Error
 │   │       ├── save.rs     # raw byte read/write only
 │   │       └── error.rs    # Io + InvalidFormat
-│   └── gothic-save-cli/    # binary (planned: g1r-cli)
+│   └── gothic-save-cli/    # binary
 │       └── src/main.rs     # `gothic-save info <path>`
 └── README.md
 ```
+
+## Security and risks
+
+This is a **local CLI** — it reads and writes files you point it at. There is no network surface in v0. Risk increases when processing untrusted saves or YAML from others, or when the Oodle library path is attacker-controlled.
+
+### Threat model
+
+| Scenario | Risk |
+|----------|------|
+| Editing your own saves with Oodle copied from your game install | Low |
+| Opening saves or sidecar YAML from untrusted sources (Discord, mods) | Medium |
+| Running with a malicious `OODLE_LIB` or cwd `.so` | High — arbitrary native code execution |
+
+### Known risks
+
+- **Oodle native library** — The tool loads `liboo2corelinux64.so.9` via `libloading`. Only use a copy from your Gothic 1 Remake install. Set `OODLE_LIB` explicitly if unsure. Never use a `.so` from an untrusted source.
+- **Decompression bombs** — A small `.sav` can expand to a very large payload. Planned mitigations: size caps before decompress and allocate.
+- **Malformed saves** — Crafted binary data can cause excessive memory use or parser failures. Planned mitigations: bounds-checked parsing, no panics on untrusted input, `validate()` before write.
+- **YAML sidecar abuse** — Alias expansion or huge maps can exhaust memory. Planned mitigations: file size caps, safe YAML loading, strict `format` checking.
+- **Unintended overwrite** — `pack -o` can clobber files. Always back up saves. Planned mitigation: require `--force` to overwrite.
+- **Stale sidecar** — If the game updates the save between `export` and `pack`, edits may not match your intent. Always pass the same original `.sav` to `pack`.
+
+### Planned mitigations
+
+Full implementation requirement summary:
+
+- Size limits on read, decompress, and YAML parse
+- `validate()` after edits; fail closed with no partial output
+- Atomic write (temp file + rename); `--force` for overwrite
+- Canonical Oodle path reported by `gothic-save doctor`
+- Optional source hash in sidecar to detect save/sidecar mismatch
+- `cargo audit` in CI once dependencies are added
+
+### Oodle setup (when implemented)
+
+Copy `liboo2corelinux64.so.9` from your game install, then either:
+
+```bash
+export OODLE_LIB=/path/to/liboo2corelinux64.so.9
+```
+
+or place it at `~/.config/gothic-save/liboo2corelinux64.so.9`.
+
+**Linux builds target x86_64.** ARM hosts need an amd64 binary and `.so`, or an equivalent setup.
+
+---
 
 - [Idea "stolen" from Xetoxyc's web application](https://github.com/Xetoxyc/gothic-remake-savegame-editor/tree/main)
