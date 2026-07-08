@@ -1,8 +1,17 @@
 # Gothic 1 Remake: Save manipulation tool
 
-CLI tool for decompression, modification, and recompression of Gothic 1 Remake save files. In pre-alpha state — only `gothic-save info` works today.
+CLI tool for decompression, modification, and recompression of Gothic 1 Remake save files. In pre-alpha state.
 
 Done to make my life easier while the devs work through their bugs. AI is being used for brainstorming, not for implementation.
+
+## But how does it work?
+
+It doesn't. But here's how you can run it.
+
+```text
+$ crate build --release
+$ ./target/release/gothic-save info /path/to/G1R-##.sav
+```
 
 ## Remaining Work for Alpha
 
@@ -95,6 +104,8 @@ gothic-remake-rust-save-manipulation-tool/
 
 ## Security and risks
 
+Your save data may become malformed. **Always make a backup save.**
+
 This is a **local CLI** — it reads and writes files you point it at. There is no network surface in v0. Risk increases when processing untrusted saves or YAML from others, or when the Oodle library path is attacker-controlled.
 
 ### Threat model
@@ -139,4 +150,17 @@ or place it at `~/.config/gothic-save/liboo2corelinux64.so.9`.
 
 ---
 
+## Misc
+
+- If you're on a debian-based linux kernal, this helps find where your saves are.
+
+```bash
+rg --files "$HOME/.steam/debian-installation/steamapps/compatdata" | rg '/Saved/SaveGames/G1R-[0-9]{3}\.sav$'
+```
+
+- Windows whould be a lot easier to find
+
+```shell
+
+```
 - [Idea "stolen" from Xetoxyc's web application](https://github.com/Xetoxyc/gothic-remake-savegame-editor/tree/main)
