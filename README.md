@@ -53,7 +53,7 @@ For maximum safety edit your own save files and secure your own oodle library. S
 rg --files "$HOME/.steam/debian-installation/steamapps/compatdata" | rg '/Saved/SaveGames/G1R-[0-9]{3}\.sav$'
 ```
 
-- Windows saves are a lot easier to find with cmd
+- Windows saves are a lot easier to find with cmd. The tool itself is Linux-only for now, so copy the save to a Linux machine to edit it. Otherwise there are plenty of windows tools available.
 
 ```bat
 dir "%LOCALAPPDATA%\G1R\Saved\SaveGames\G1R-*.sav"
