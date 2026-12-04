@@ -28,7 +28,7 @@ The build doesn't need the .so; the tool loads it when it runs. Tests that open 
 
 ## Remaining Work for Alpha
 
-1. Recompress (decompress is done)
+1. Test recompress against real saves (decompress and recompress are done)
 2. Validate + export lists to TOML
 3. Pack for attributes, inventory, and story flags
 4. Pack for quest states
