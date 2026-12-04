@@ -2,7 +2,7 @@
 
 CLI tool for decompression, modification, and recompression of Gothic 1 Remake save files on Linux machines. In pre-alpha state.
 
-Done to make my life easier while the devs work through their bugs. AI is being used for brainstorming, not for implementation.
+Done to make my life easier while the devs work through their bugs. AI is being used for brainstorming and some of the implementation.
 
 ## But how does it work?
 
