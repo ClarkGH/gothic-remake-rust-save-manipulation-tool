@@ -48,8 +48,6 @@ fn resolve_library_path() -> Result<PathBuf> {
         candidates.push(PathBuf::from(path));
     }
 
-    candidates.push(PathBuf::from(LIB_NAME));
-
     if let Some(config_dir) = dirs_config_path() {
         candidates.push(config_dir.join(LIB_NAME));
     }
@@ -134,7 +132,8 @@ impl Oodle {
             return Err(Error::InvalidFormat("empty compressed chunk".into()));
         }
 
-        let mut out = vec![0u8; uncompressed_len];
+        // Kraken may write slightly past raw_len; Python pads by 64 too.
+        let mut out = vec![0u8; uncompressed_len + 64];
 
         let got = unsafe {
             (self.decompress_fn)(
@@ -162,6 +161,7 @@ impl Oodle {
             });
         }
 
+        out.truncate(uncompressed_len);
         Ok(out)
     }
 

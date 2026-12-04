@@ -26,4 +26,7 @@ pub enum Error {
 
     #[error("decompressed size {size} exceeds limit {limit}")]
     DecompressedTooLarge { size: usize, limit: usize },
+
+    #[error("failed to rebuild save: {0}")]
+    Rebuild(String),
 }

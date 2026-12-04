@@ -1,6 +1,6 @@
 use anyhow::Context;
 use clap::{Parser, Subcommand};
-use gothic_save::Save;
+use gothic_save::{Container, Oodle};
 
 #[derive(Parser)]
 #[command(name = "gothic-save", about = "Modify Gothic 1 Remake save files")]
@@ -24,9 +24,17 @@ fn main() -> anyhow::Result<()> {
 
     match cli.command {
         Commands::Info { path } => {
-            let save = Save::from_path(&path)
-                .with_context(|| format!("reading save at {}", path.display()))?;
-            println!("Save size: {} bytes", save.raw.len());
+            let container = Container::from_path(&path)
+                .with_context(|| format!("parse: reading save at {}", path.display()))?;
+            println!("Save size: {} bytes", container.file_len());
+            println!("Uncompressed size: {} bytes", container.total());
+            println!("Chunks: {}", container.chunk_count());
+
+            let oodle = Oodle::load().context("decompress: loading Oodle")?;
+            let payload = container
+                .decompress_payload(&oodle)
+                .context("decompress: unpacking chunks")?;
+            println!("Decompressed OK: {} bytes", payload.len());
         }
     }
 

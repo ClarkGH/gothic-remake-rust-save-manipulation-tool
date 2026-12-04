@@ -10,13 +10,14 @@ gothic-remake-rust-save-manipulation-tool/
 ├── rust-toolchain.toml     # Rust 1.85.0
 ├── crates/
 │   ├── gothic-save/        # library
-│   │   └── src/
-│   │       ├── container.rs # Savefile parsing
-│   │       ├── error.rs    # Io + Invalid Format
-│   │       ├── lib.rs      # re-exports Save, Error, Oodle
-│   │       ├── limits.rs   # constraints
-│   │       ├── oodle.rs    # oodle compress/decompress
-│   │       └── save.rs     # raw byte read/write only
+│   │   ├── src/
+│   │   │   ├── container.rs # Savefile parsing, decompress, rebuild
+│   │   │   ├── error.rs    # Io + Invalid Format
+│   │   │   ├── lib.rs      # re-exports Container, Error, Oodle
+│   │   │   ├── limits.rs   # constraints
+│   │   │   └── oodle.rs    # oodle compress/decompress
+│   │   └── tests/
+│   │       └── roundtrip.rs # needs Oodle; real saves go in tests/fixtures/ (gitignored)
 │   └── gothic-save-cli/    # binary
 │       └── src/main.rs     # `gothic-save info <path>`
 └── README.md

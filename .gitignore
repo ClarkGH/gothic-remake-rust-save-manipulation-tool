@@ -24,3 +24,6 @@ target
 plan.md
 AGENTS.md
 liboo2corelinux64.so.9
+
+# Real save fixtures
+tests/fixtures/
