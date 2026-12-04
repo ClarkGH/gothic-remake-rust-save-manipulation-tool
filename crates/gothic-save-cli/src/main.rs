@@ -35,6 +35,9 @@ fn main() -> anyhow::Result<()> {
                 .decompress_payload(&oodle)
                 .context("decompress: unpacking chunks")?;
             println!("Decompressed OK: {} bytes", payload.len());
+
+            gothic_save::validate(&payload).context("validate: walking save structure")?;
+            println!("Structure valid");
         }
     }
 

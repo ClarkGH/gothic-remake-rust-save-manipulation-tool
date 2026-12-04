@@ -13,7 +13,8 @@ gothic-remake-rust-save-manipulation-tool/
 │   │   ├── src/
 │   │   │   ├── container.rs # Savefile parsing, decompress, rebuild
 │   │   │   ├── error.rs    # Io + Invalid Format
-│   │   │   ├── lib.rs      # re-exports Container, Error, Oodle
+│   │   │   ├── gvas.rs     # save structure reader + validate
+│   │   │   ├── lib.rs      # re-exports Container, Error, Oodle, validate
 │   │   │   ├── limits.rs   # constraints
 │   │   │   └── oodle.rs    # oodle compress/decompress
 │   │   └── tests/
