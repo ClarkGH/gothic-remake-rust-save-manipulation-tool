@@ -1,5 +1,7 @@
 # Technical Documentation
 
+The goal: open a Gothic 1 Remake save, turn the parts you can change into a plain text file, and build a new save from your edits. The tool writes a new save file instead of changing yours in place. This page explains how it works and what's built so far.
+
 ## File Structure
 
 ```text
@@ -26,13 +28,15 @@ Gothic 1 Remake savefiles are roughly "containers" that have 4 components. Conta
 
 ## Proposed E2E Alpha flow
 
+The edit file is TOML rather than YAML: TOML has no aliases, so a hostile edit file can't use them to blow up memory.
+
 ### Overall flow
 
 ```mermaid
 graph LR
   sav["game.sav"] --> expCmd["export"]
-  expCmd --> yaml["game.sav.edit.yaml"]
-  yaml --> userEdit["User edits file"]
+  expCmd --> toml["game.sav.edit.toml"]
+  toml --> userEdit["User edits file"]
   userEdit --> packCmd["pack"]
   sav --> packCmd
   packCmd --> out["game.fixed.sav"]
@@ -49,18 +53,18 @@ graph LR
 
 flowchart TB
   sav["game.sav"]
-  yaml["game.sav.edit.yaml"]
+  toml["game.sav.edit.toml"]
 
   subgraph export_flow ["export"]
-    E1["Read .sav"]
+    E1["Read .sav, record its SHA-256"]
     E2["Container parse + Oodle decompress"]
     E3["List attributes, inventory, quests, passages"]
-    E4["Build Sidecar, write YAML"]
+    E4["Build Sidecar, write TOML"]
     E1 --> E2 --> E3 --> E4
   end
 
   sav --> export_flow
-  export_flow --> yaml
+  export_flow --> toml
 
 ```
 
@@ -69,57 +73,55 @@ flowchart TB
 ```mermaid
 flowchart TB
   sav["game.sav"]
-  yaml["game.sav.edit.yaml"]
+  toml["game.sav.edit.toml"]
   out["game.fixed.sav"]
 
   subgraph pack_flow ["pack"]
-    P1["Read original .sav and YAML"]
-    P2["Decompress payload"]
+    P1["Read original .sav and TOML"]
+    P2["Check SHA-256 matches, decompress payload"]
     P3["Diff sidecar vs live lists"]
     P4["Apply edits in fixed order"]
-    P5["Validate payload"]
-    P6["Rebuild container and Oodle compress"]
-    P7["Atomic write temp then rename"]
-    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7
+    P5["Re-read edited payload: only intended values changed"]
+    P6["Validate payload"]
+    P7["Rebuild container and Oodle compress"]
+    P8["Atomic write temp then rename"]
+    P1 --> P2 --> P3 --> P4 --> P5 --> P6 --> P7 --> P8
   end
 
   sav --> pack_flow
-  yaml --> pack_flow
+  toml --> pack_flow
   pack_flow --> out
 ```
 
+### Edit file keys
+
+Items, quests and attributes are named by their in-game ids, e.g. `ItMi_Gold`. When the same id appears more than once (two stacks of gold), the extras are numbered: `"ItMi_Gold#2"`. Numbering follows the order in the save, so an edit file only works with the save it was exported from. `pack` checks this with the SHA-256 recorded at export.
+
 ___
 
-## Security and risks
+## Security
 
 Your save data may become malformed. **Always make a backup save.**
 
-This is a **local CLI** — it reads and writes files you point it at. There is no network surface in v0. Risk increases when processing untrusted saves or YAML from others, or when the Oodle library path is attacker-controlled.
+This is a **local CLI**. It reads and writes only the files you point it at and makes no network connections.
 
-### Threat model
+### Oodle library
 
-| Scenario | Risk |
-|----------|------|
-| Editing your own saves with Oodle copied from your game install | Low |
-| Opening saves or sidecar YAML from untrusted sources (Discord, mods) | Medium |
-| Running with a malicious `OODLE_LIB` or cwd `.so` | High — arbitrary native code execution |
+The tool loads `liboo2corelinux64.so.9`, Epic's proprietary compression library. It isn't included here; you supply your own copy. Loading a library runs its code, so:
 
-### Known risks
+- Only use a copy you trust.
+- Keep it at `~/.config/gothic-save/liboo2corelinux64.so.9`, or point `OODLE_LIB` at it.
+- Make it writable only by you: `chmod 600 ~/.config/gothic-save/liboo2corelinux64.so.9`.
 
-- **Oodle native library** — The tool loads `liboo2corelinux64.so.9` via `libloading`. Only use a copy from your Gothic 1 Remake install. Set `OODLE_LIB` explicitly if unsure. Never use a `.so` from an untrusted source.
-- **Decompression bombs** — A small `.sav` can expand to a very large payload. Planned mitigations: size caps before decompress and allocate.
-- **Malformed saves** — Crafted binary data can cause excessive memory use or parser failures. Planned mitigations: bounds-checked parsing, no panics on untrusted input, `validate()` before write.
-- **YAML sidecar abuse** — Alias expansion or huge maps can exhaust memory. Planned mitigations: file size caps, safe YAML loading, strict `format` checking.
-- **Unintended overwrite** — `pack -o` can clobber files. Always back up saves. Planned mitigation: require `--force` to overwrite.
-- **Stale sidecar** — If the game updates the save between `export` and `pack`, edits may not match your intent. Always pass the same original `.sav` to `pack`.
+### Saves and edit files from other people
 
-### Planned mitigations
+Treat saves and edit files from Discord, mods or other players like any download: back up first, and prefer editing your own saves.
 
-Full implementation requirement summary:
+### What the tool protects
 
-- Size limits on read, decompress, and YAML parse
-- `validate()` after edits; fail closed with no partial output
-- Atomic write (temp file + rename); `--force` for overwrite
-- Canonical Oodle path reported by `gothic-save doctor`
-- Optional source hash in sidecar to detect save/sidecar mismatch
-- `cargo audit` in CI once dependencies are added
+| Protection | What it means for you |
+|---|---|
+| Size limits on saves and decompressed data | A tiny crafted save can't expand to fill your memory |
+| Bounds-checked chunk table | A save with bogus sizes is rejected with an error |
+| Decompressed size must match the header | A truncated or tampered save is rejected |
+| No downloads | The tool never fetches Oodle or anything else from the internet |
