@@ -4,7 +4,7 @@ CLI tool for decompression, modification, and recompression of Gothic 1 Remake s
 
 Done to make my life easier while the devs worked through their bugs. AI was used for brainstorming and wrote all of the modification implementation after decompression/recompression were written by me.
 
-Throw-away side-project. This was for me to learn Rust with.
+Throw-away side-project. This was for me to learn Rust with on a topic I was interested in. If you find use in it, that's amazing!
 
 ## But how does it work?
 
