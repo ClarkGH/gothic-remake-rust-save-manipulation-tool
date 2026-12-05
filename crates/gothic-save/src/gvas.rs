@@ -27,7 +27,12 @@ const SCALARS: &[&str] = &[
     "TextProperty",
 ];
 
-const CONTAINERS: &[&str] = &["StructProperty", "MapProperty", "ArrayProperty", "SetProperty"];
+const CONTAINERS: &[&str] = &[
+    "StructProperty",
+    "MapProperty",
+    "ArrayProperty",
+    "SetProperty",
+];
 
 fn bad(msg: impl Into<String>) -> Error {
     Error::InvalidFormat(msg.into())
@@ -38,7 +43,9 @@ pub(crate) fn read_i32(b: &[u8], o: usize) -> Result<i32> {
     let bytes = b
         .get(o..end)
         .ok_or_else(|| bad(format!("i32 read out of bounds at {o}")))?;
-    let arr: [u8; 4] = bytes.try_into().map_err(|_| bad("invalid i32 byte width"))?;
+    let arr: [u8; 4] = bytes
+        .try_into()
+        .map_err(|_| bad("invalid i32 byte width"))?;
     Ok(i32::from_le_bytes(arr))
 }
 
@@ -88,17 +95,100 @@ pub(crate) fn typename(b: &[u8], o: usize) -> Result<(String, usize)> {
 
 fn typename_at(b: &[u8], o: usize, depth: usize) -> Result<(String, usize)> {
     if depth >= MAX_TYPE_DEPTH {
-        return Err(bad(format!("type parameters nested deeper than {MAX_TYPE_DEPTH} at {o}")));
+        return Err(bad(format!(
+            "type parameters nested deeper than {MAX_TYPE_DEPTH} at {o}"
+        )));
     }
     let (name, mut o) = fstr(b, o)?;
     let nparam = read_i32(b, o)?;
-    let nparam =
-        usize::try_from(nparam).map_err(|_| bad(format!("negative type parameter count at {o}")))?;
+    let nparam = usize::try_from(nparam)
+        .map_err(|_| bad(format!("negative type parameter count at {o}")))?;
     o += 4;
     for _ in 0..nparam {
         (_, o) = typename_at(b, o, depth + 1)?;
     }
     Ok((name, o))
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct TypeName {
+    pub name: String,
+    pub params: Vec<TypeName>,
+}
+
+impl TypeName {
+    pub fn first_param_is(&self, name: &str) -> bool {
+        self.params.first().is_some_and(|p| p.name == name)
+    }
+}
+
+/// Like `typename`, but keeps the nested parameters.
+pub(crate) fn typename_tree(b: &[u8], o: usize) -> Result<(TypeName, usize)> {
+    typename_tree_at(b, o, 0)
+}
+
+fn typename_tree_at(b: &[u8], o: usize, depth: usize) -> Result<(TypeName, usize)> {
+    if depth >= MAX_TYPE_DEPTH {
+        return Err(bad(format!(
+            "type parameters nested deeper than {MAX_TYPE_DEPTH} at {o}"
+        )));
+    }
+    let (name, mut o) = fstr(b, o)?;
+    let nparam = read_i32(b, o)?;
+    let nparam = usize::try_from(nparam)
+        .map_err(|_| bad(format!("negative type parameter count at {o}")))?;
+    o += 4;
+    let mut params = Vec::new();
+    for _ in 0..nparam {
+        let (p, next) = typename_tree_at(b, o, depth + 1)?;
+        params.push(p);
+        o = next;
+    }
+    Ok((TypeName { name, params }, o))
+}
+
+pub(crate) fn read_f32(b: &[u8], o: usize) -> Result<f32> {
+    Ok(f32::from_bits(read_i32(b, o)? as u32))
+}
+
+pub(crate) fn write_i32(b: &mut [u8], o: usize, v: i32) -> Result<()> {
+    let end = o.checked_add(4).ok_or_else(|| bad("i32 offset overflow"))?;
+    b.get_mut(o..end)
+        .ok_or_else(|| bad(format!("i32 write out of bounds at {o}")))?
+        .copy_from_slice(&v.to_le_bytes());
+    Ok(())
+}
+
+pub(crate) fn write_f32(b: &mut [u8], o: usize, v: f32) -> Result<()> {
+    write_i32(b, o, v.to_bits() as i32)
+}
+
+/// UTF-8 FString encoding, as Python's `_fstring_bytes`.
+pub(crate) fn fstring_bytes(s: &str) -> Vec<u8> {
+    let mut v = ((s.len() + 1) as i32).to_le_bytes().to_vec();
+    v.extend_from_slice(s.as_bytes());
+    v.push(0);
+    v
+}
+
+/// First `needle` wholly inside `b[from..to]`, like Python's `bytes.find(needle, from, to)`.
+pub(crate) fn find(b: &[u8], needle: &[u8], from: usize, to: usize) -> Option<usize> {
+    let to = to.min(b.len());
+    b.get(from..to)?
+        .windows(needle.len())
+        .position(|w| w == needle)
+        .map(|i| from + i)
+}
+
+/// Non-overlapping matches, like Python's `re.finditer` on a literal pattern.
+pub(crate) fn find_all(b: &[u8], needle: &[u8], from: usize, to: usize) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut o = from;
+    while let Some(i) = find(b, needle, o, to) {
+        out.push(i);
+        o = i + needle.len();
+    }
+    out
 }
 
 /// Given offset `o` at the i32 size field, returns (value start, value end, size).
@@ -326,7 +416,10 @@ mod tests {
     fn every_truncation_fails_without_panicking() {
         let p = sample();
         for len in 0..p.len() {
-            assert!(validate(&p[..len]).is_err(), "truncated to {len} bytes passed");
+            assert!(
+                validate(&p[..len]).is_err(),
+                "truncated to {len} bytes passed"
+            );
         }
     }
 

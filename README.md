@@ -1,14 +1,16 @@
 # Gothic 1 Remake: Save manipulation tool
 
-CLI tool for decompression, modification, and recompression of Gothic 1 Remake save files on Linux machines. In pre-alpha state.
+CLI tool for decompression, modification, and recompression of Gothic 1 Remake save files on Linux machines. Left in an alpha state.
 
-Done to make my life easier while the devs work through their bugs. AI is being used for brainstorming and some of the implementation.
+Done to make my life easier while the devs worked through their bugs. AI was used for brainstorming and wrote all of the implementation after decompression/recompression were written by me.
+
+Throw-away side-project. This was for me to learn Rust with.
 
 ## But how does it work?
 
-It doesn't. TBD.
+Tested off of a chapter 2 save months after finishing the game.
 
-The aim is to take a savefile, decompress it into an editable blob, edit, then recompress it back into a G1R-###.sav container.
+The aim was to take a savefile, decompress it into an editable blob, edit, then recompress it back into a G1R-###.sav container. I succeeded. Big gains.
 
 The editable blob will be a TOML file: `gothic-save export` writes it next to your save, you edit it, and `gothic-save pack` builds a new save from the original plus your edits.
 
@@ -26,16 +28,33 @@ Or skip `OODLE_LIB` and keep the library at `~/.config/gothic-save/liboo2corelin
 
 The build doesn't need the .so; the tool loads it when it runs. Tests that open a real save will need it.
 
-## Remaining Work for Alpha
+## Usage
 
-1. Test recompress against real saves (decompress and recompress are done)
-2. Validate + export lists to TOML
-3. Pack for attributes, inventory, and story flags
-4. Pack for quest states
-5. Security pentest and considerations
-6. Documentation (WIP)
+Back up your save first. The tool writes a new file and never changes your original.
 
----
+```text
+gothic-save doctor                        # finds and loads the Oodle library
+gothic-save export G1R-007.sav            # writes G1R-007.sav.edit.toml
+# edit the TOML; delete any lines you don't want to touch
+gothic-save pack G1R-007.sav G1R-007.sav.edit.toml -o G1R-007.fixed.sav
+```
+
+Copy the `.fixed.sav` over your save (keep the backup) and load it in the game.
+
+| Section | Values |
+|---|---|
+| `[attributes]` | Hero stats, e.g. `SkillPoints = 100.0` |
+| `[inventory]` | Item counts, e.g. `ItMi_Orenugget = 5000` (0 to 2,000,000,000) |
+| `[quests]` | `None`, `Available`, `Running`, `Succeeded` or `Failed` |
+| `[passages]` | Story flags, e.g. `Balor_PlayerCheating = 0` |
+
+Keys ending in `#2`, `#3` are repeats (a second stack of arrows), so an edit file only works with the save it came from. `pack` refuses anything else.
+
+## Remaining Work
+
+1. Load an edited save in the game and confirm the changes stick
+2. Fuzz the save parser (needs nightly Rust and `cargo-fuzz`)
+3. Decide on a known-hash check for the Oodle library
 
 ## Security and risks
 

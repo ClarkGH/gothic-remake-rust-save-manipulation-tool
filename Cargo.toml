@@ -15,3 +15,6 @@ thiserror = "2"
 clap = { version = "4", features = ["derive"] }
 libloading = "0.8"
 byteorder = "1.5"
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+sha2 = "0.10"

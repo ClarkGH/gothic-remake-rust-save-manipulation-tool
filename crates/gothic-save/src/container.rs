@@ -2,6 +2,7 @@ use std::path::Path;
 
 use crate::Result;
 use crate::error::Error;
+use crate::gvas;
 use crate::limits::{CHUNK_SIZE, MAX_COMPRESSED_PAYLOAD, MAX_DECOMPRESSED_PAYLOAD};
 use crate::oodle::Oodle;
 
@@ -35,14 +36,7 @@ pub struct Container {
 
 impl Container {
     pub fn from_path(path: impl AsRef<Path>) -> Result<Self> {
-        let path = path.as_ref();
-        let len = std::fs::metadata(path)?.len();
-        if len > MAX_COMPRESSED_PAYLOAD as u64 {
-            return Err(Error::InvalidFormat(format!(
-                "save file size {len} exceeds limit {MAX_COMPRESSED_PAYLOAD}"
-            )));
-        }
-        let data = std::fs::read(path)?;
+        let data = crate::io::read_capped(path.as_ref(), MAX_COMPRESSED_PAYLOAD)?;
         Self::parse(&data)
     }
 
@@ -72,7 +66,10 @@ impl Container {
         let total = usize::try_from(total)
             .map_err(|_| Error::InvalidFormat("total size is negative".into()))?;
         if total > MAX_DECOMPRESSED_PAYLOAD {
-            return Err(Error::DecompressedTooLarge { size: total, limit: MAX_DECOMPRESSED_PAYLOAD });
+            return Err(Error::DecompressedTooLarge {
+                size: total,
+                limit: MAX_DECOMPRESSED_PAYLOAD,
+            });
         }
 
         let total_bytes = (total as i64).to_le_bytes();
@@ -113,7 +110,9 @@ impl Container {
             .checked_add(comp_total)
             .ok_or_else(|| Error::InvalidFormat("data end is out of bounds".into()))?;
         if data_end > data.len() {
-            return Err(Error::InvalidFormat("compressed data overflows file".into()));
+            return Err(Error::InvalidFormat(
+                "compressed data overflows file".into(),
+            ));
         }
 
         Ok(Self {
@@ -141,6 +140,21 @@ impl Container {
 
     pub fn trailer(&self) -> &[u8] {
         &self.data[self.data_end..]
+    }
+
+    /// Best-effort label from the plaintext header's `m_SlotName`. Upstream reads at a
+    /// fixed offset that is 5 bytes early for current saves; this walks the tag instead.
+    pub fn slot_name(&self) -> Option<String> {
+        let h = &self.data[..self.data_start];
+        let name_at = gvas::find(h, b"\x0b\x00\x00\x00m_SlotName\x00", 0, h.len())?;
+        let (_, o2) = gvas::fstr(h, name_at).ok()?;
+        let (root, o3) = gvas::typename(h, o2).ok()?;
+        if root != "StrProperty" {
+            return None;
+        }
+        let (vstart, _, _) = gvas::value_end(h, o3, &root).ok()?;
+        let (s, _) = gvas::fstr(h, vstart).ok()?;
+        (!s.is_empty()).then_some(s)
     }
 
     pub fn decompress_payload(&self, oodle: &Oodle) -> Result<Vec<u8>> {
@@ -209,7 +223,11 @@ impl Container {
 
         let mut head = self.data[..self.rec0].to_vec();
         Self::write_at(&mut head, DATA_END_OFF, &data_end.to_le_bytes())?;
-        Self::write_at(&mut head, self.oo_str - 12, &(new_total as i64).to_le_bytes())?;
+        Self::write_at(
+            &mut head,
+            self.oo_str - 12,
+            &(new_total as i64).to_le_bytes(),
+        )?;
         Self::write_at(&mut head, self.rec0 - 8, &(new_total as i64).to_le_bytes())?;
         Self::write_at(&mut head, comp_total_off, &(sumcomp as i64).to_le_bytes())?;
 
@@ -336,7 +354,12 @@ mod tests {
 
     #[test]
     fn rejects_huge_chunk_without_overflow() {
-        let data = fake(CHUNK_SIZE as i64 * 2, &[(i64::MAX, 1), (i64::MAX, 1)], b"", b"");
+        let data = fake(
+            CHUNK_SIZE as i64 * 2,
+            &[(i64::MAX, 1), (i64::MAX, 1)],
+            b"",
+            b"",
+        );
         assert!(err_text(&data).contains("invalid chunk size"));
     }
 

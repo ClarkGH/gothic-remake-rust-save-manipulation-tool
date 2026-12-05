@@ -3,9 +3,9 @@ use std::path::{Path, PathBuf};
 
 use libloading::Library;
 
+use crate::Result;
 use crate::error::Error;
 use crate::limits::CHUNK_SIZE;
-use crate::Result;
 
 const KRAKEN: i32 = 8;
 const LEVEL_NORMAL: i32 = 4;
@@ -62,11 +62,7 @@ fn resolve_library_path() -> Result<PathBuf> {
 }
 
 fn dirs_config_path() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|home| {
-        PathBuf::from(home)
-            .join(".config")
-            .join("gothic-save")
-    })
+    std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config").join("gothic-save"))
 }
 
 /// Safety: `decompress` and `compress` are only called while `_lib` is alive.
@@ -78,6 +74,11 @@ pub struct Oodle {
 }
 
 impl Oodle {
+    /// The library `load` would open, canonicalized. Does not load it.
+    pub fn locate() -> Result<PathBuf> {
+        Ok(std::fs::canonicalize(resolve_library_path()?)?)
+    }
+
     pub fn load() -> Result<Self> {
         let path = resolve_library_path()?;
         Self::load_from_path(&path)
@@ -93,23 +94,21 @@ impl Oodle {
         })?;
 
         let decompress_fn = unsafe {
-            *lib.get::<DecompressFn>(b"OodleLZ_Decompress\0").map_err(|source| {
-                Error::OodleLoad {
+            *lib.get::<DecompressFn>(b"OodleLZ_Decompress\0")
+                .map_err(|source| Error::OodleLoad {
                     path: canonical.display().to_string(),
                     source,
-                }
-            })?
+                })?
         };
-    
+
         let compress_fn = unsafe {
-            *lib.get::<CompressFn>(b"OodleLZ_Compress\0").map_err(|source| {
-                Error::OodleLoad {
+            *lib.get::<CompressFn>(b"OodleLZ_Compress\0")
+                .map_err(|source| Error::OodleLoad {
                     path: canonical.display().to_string(),
                     source,
-                }
-            })?
+                })?
         };
-    
+
         Ok(Self {
             _lib: lib,
             decompress_fn,
@@ -141,16 +140,16 @@ impl Oodle {
                 compressed.len() as isize,
                 out.as_mut_ptr(),
                 uncompressed_len as isize,
-                1,   // fuzz_safe
-                0,   // check_crc
-                0,   // verbosity
+                1, // fuzz_safe
+                0, // check_crc
+                0, // verbosity
                 std::ptr::null_mut(),
                 0,
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
                 std::ptr::null_mut(),
                 0,
-                3,   // thread_module
+                3, // thread_module
             )
         };
 

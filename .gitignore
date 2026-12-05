@@ -25,5 +25,7 @@ plan.md
 AGENTS.md
 liboo2corelinux64.so.9
 
-# Real save fixtures
+# Real saves and their edit files, anywhere in the repo
 tests/fixtures/
+*.sav
+*.edit.toml

@@ -11,16 +11,25 @@ gothic-remake-rust-save-manipulation-tool/
 ├── crates/
 │   ├── gothic-save/        # library
 │   │   ├── src/
+│   │   │   ├── attributes.rs # hero stats (Strength, SkillPoints, ...)
 │   │   │   ├── container.rs # Savefile parsing, decompress, rebuild
-│   │   │   ├── error.rs    # Io + Invalid Format
+│   │   │   ├── edit.rs     # export + pack pipeline, re-export check
+│   │   │   ├── error.rs    # error types, tagged with the failing stage
 │   │   │   ├── gvas.rs     # save structure reader + validate
-│   │   │   ├── lib.rs      # re-exports Container, Error, Oodle, validate
+│   │   │   ├── inventory.rs # hero item counts
+│   │   │   ├── io.rs       # size-capped reads, temp-file-then-rename writes
+│   │   │   ├── lib.rs      # public API
 │   │   │   ├── limits.rs   # constraints
-│   │   │   └── oodle.rs    # oodle compress/decompress
+│   │   │   ├── oodle.rs    # oodle compress/decompress
+│   │   │   ├── ops.rs      # length-changing edits (quest states)
+│   │   │   ├── passages.rs # story flags
+│   │   │   ├── quests.rs   # quest states
+│   │   │   ├── sidecar.rs  # the TOML edit file
+│   │   │   └── text.rs     # escapes control characters before printing
 │   │   └── tests/
 │   │       └── roundtrip.rs # needs Oodle; real saves go in tests/fixtures/ (gitignored)
 │   └── gothic-save-cli/    # binary
-│       └── src/main.rs     # `gothic-save info <path>`
+│       └── src/main.rs     # info, export, pack, doctor
 └── README.md
 ```
 
@@ -99,6 +108,57 @@ flowchart TB
 
 Items, quests and attributes are named by their in-game ids, e.g. `ItMi_Gold`. When the same id appears more than once (two stacks of gold), the extras are numbered: `"ItMi_Gold#2"`. Numbering follows the order in the save, so an edit file only works with the save it was exported from. `pack` checks this with the SHA-256 recorded at export.
 
+## Manual testing
+
+These steps check a real save end to end: first without the game, then in it. They work on copies, so your original save stays untouched until the last step.
+
+**1. Build and check Oodle**
+
+```bash
+cargo build --release
+alias gs=$PWD/target/release/gothic-save
+gs doctor            # prints the library path, its SHA-256 and "Loads OK"
+```
+
+**2. Copy a save and export it**
+
+```bash
+mkdir -p ~/g1r-test && cp /path/to/G1R-007.sav ~/g1r-test/ && cd ~/g1r-test
+cp G1R-007.sav G1R-007.backup.sav
+gs info G1R-007.sav  # slot name, sizes, "Structure valid"
+gs export G1R-007.sav
+```
+
+**3. Edit `G1R-007.sav.edit.toml`.** Change values you'll recognize in game (`SkillPoints`, `ItMi_Orenugget`, a quest state). Delete lines you don't care about.
+
+**4. Pack, then check that only your edits changed**
+
+```bash
+gs pack G1R-007.sav G1R-007.sav.edit.toml -o G1R-007.fixed.sav   # lists each change
+gs export G1R-007.fixed.sav -o fixed.toml
+diff G1R-007.sav.edit.toml fixed.toml
+```
+
+The diff should show only `source`, `source_sha256` and the lines you edited.
+
+**5. Check that bad input is refused.** Each of these should print an error and write nothing:
+
+| Try | Expected error |
+|---|---|
+| Run the same `pack` again without `--force` | already exists |
+| Add `ItMi_Fake = 1` under `[inventory]` | is not in this save |
+| Set a quest to `"Done"` | lists the valid states |
+| `gs pack G1R-007.fixed.sav G1R-007.sav.edit.toml -o x.sav` | exported from a different save |
+
+**6. Load it in the game**
+
+1. Close the game.
+2. Turn off Steam Cloud for Gothic 1 Remake (Properties → General). Otherwise Steam may put the old save back.
+3. Copy `G1R-007.fixed.sav` over the game's copy, keeping the name `G1R-007.sav`. On Steam/Proton the folder is `~/.steam/debian-installation/steamapps/compatdata/1297900/pfx/drive_c/users/steamuser/AppData/Local/G1R/Saved/SaveGames/`.
+4. Launch, load the save and check your values.
+
+If anything looks wrong, copy `G1R-007.backup.sav` back.
+
 ___
 
 ## Security
@@ -127,3 +187,8 @@ Treat saves and edit files from Discord, mods or other players like any download
 | Bounds-checked chunk table | A save with bogus sizes is rejected with an error |
 | Decompressed size must match the header | A truncated or tampered save is rejected |
 | No downloads | The tool never fetches Oodle or anything else from the internet |
+| Edit file checks | Oversized files, unknown keys, bad quest states, out-of-range numbers and non-finite stats are rejected |
+| Same-save check | An edit file only applies to the save it was exported from, unless you pass `--ignore-source-hash` (numbered keys still refuse) |
+| Read-back check | After editing, the tool re-reads the save; if anything but your edits changed, nothing is written |
+| Safe output | Writes a temp file then renames it; won't overwrite without `--force`, and never writes through a symlink |
+| Clean terminal output | Control characters from saves and edit files are escaped before printing |

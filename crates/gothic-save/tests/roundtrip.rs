@@ -36,7 +36,9 @@ fn shell(trailer: &[u8]) -> Container {
 
 /// Compressible but not trivially repetitive.
 fn payload(len: usize) -> Vec<u8> {
-    (0..len).map(|i| ((i / 7) % 251) as u8 ^ ((i % 13) as u8)).collect()
+    (0..len)
+        .map(|i| ((i / 7) % 251) as u8 ^ ((i % 13) as u8))
+        .collect()
 }
 
 fn noise(len: usize) -> Vec<u8> {
@@ -126,7 +128,42 @@ fn real_saves_round_trip() {
         let original = Container::from_path(&path).unwrap();
         let data = original.decompress_payload(&oodle).unwrap();
         let rebuilt = Container::parse(&original.rebuild(&oodle, &data).unwrap()).unwrap();
-        assert_eq!(rebuilt.decompress_payload(&oodle).unwrap(), data, "{}", path.display());
+        assert_eq!(
+            rebuilt.decompress_payload(&oodle).unwrap(),
+            data,
+            "{}",
+            path.display()
+        );
         assert_eq!(rebuilt.trailer(), original.trailer(), "{}", path.display());
+    }
+}
+
+/// Exporting a real save and packing it back unchanged must reproduce the same payload.
+#[test]
+fn real_saves_export_and_pack_unchanged() {
+    let Some(oodle) = oodle() else { return };
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
+
+    for path in entries.flatten().map(|e| e.path()) {
+        if path.extension().is_none_or(|e| e != "sav") {
+            continue;
+        }
+        let save = std::fs::read(&path).unwrap();
+        let text = gothic_save::export(&save, "fixture.sav", &oodle).unwrap();
+        let packed =
+            gothic_save::pack(&save, &text, gothic_save::PackOptions::default(), &oodle).unwrap();
+        assert!(packed.changes.is_empty(), "{}", path.display());
+        let before = Container::parse(&save)
+            .unwrap()
+            .decompress_payload(&oodle)
+            .unwrap();
+        let after = Container::parse(&packed.save)
+            .unwrap()
+            .decompress_payload(&oodle)
+            .unwrap();
+        assert!(before == after, "{}", path.display());
     }
 }

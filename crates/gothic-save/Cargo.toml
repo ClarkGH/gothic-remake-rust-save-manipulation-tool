@@ -9,3 +9,6 @@ description = "Gothic 1 Remake save file parsing and manipulation"
 thiserror.workspace = true
 libloading.workspace = true
 byteorder.workspace = true
+serde.workspace = true
+toml.workspace = true
+sha2.workspace = true
