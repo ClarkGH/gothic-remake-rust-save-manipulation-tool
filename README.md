@@ -2,7 +2,7 @@
 
 CLI tool for decompression, modification, and recompression of Gothic 1 Remake save files on Linux machines. Left in an alpha state.
 
-Done to make my life easier while the devs worked through their bugs. AI was used for brainstorming and wrote all of the implementation after decompression/recompression were written by me.
+Done to make my life easier while the devs worked through their bugs. AI was used for brainstorming and wrote all of the modification implementation after decompression/recompression were written by me.
 
 Throw-away side-project. This was for me to learn Rust with.
 
