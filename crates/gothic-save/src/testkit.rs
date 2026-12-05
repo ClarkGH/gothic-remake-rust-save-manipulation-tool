@@ -147,7 +147,6 @@ fn instanced(inner: Vec<u8>) -> Vec<u8> {
     v
 }
 
-/// `m_SavedPlayers` with one player whose `m_Inventory` holds `inventory`.
 fn saved_player(inventory: Vec<u8>) -> Vec<u8> {
     let player = body(&[prop(
         "m_Inventory",

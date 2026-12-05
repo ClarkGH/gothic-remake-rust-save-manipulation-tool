@@ -74,7 +74,6 @@ pub struct Oodle {
 }
 
 impl Oodle {
-    /// The library `load` would open, canonicalized. Does not load it.
     pub fn locate() -> Result<PathBuf> {
         Ok(std::fs::canonicalize(resolve_library_path()?)?)
     }

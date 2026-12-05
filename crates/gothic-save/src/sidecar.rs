@@ -18,7 +18,6 @@ const HEADER: &str = "\
 
 ";
 
-/// The editable TOML file. Sections map in-game ids to values.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sidecar {

@@ -60,7 +60,6 @@ fn all_item_slots(b: &[u8]) -> Result<Vec<RawSlot>> {
     Ok(slots)
 }
 
-/// The value span of the property whose name FString starts at `at`.
 fn prop_value(b: &[u8], at: usize) -> Option<(usize, usize)> {
     let (_, o2) = fstr(b, at).ok()?;
     let (root, o3) = typename(b, o2).ok()?;

@@ -77,5 +77,17 @@ rg --files "$HOME/.steam/debian-installation/steamapps/compatdata" | rg '/Saved/
 ```bat
 dir "%LOCALAPPDATA%\G1R\Saved\SaveGames\G1R-*.sav"
 ```
+## Compared with Xetoxyc's Python editor
 
-- [Idea "stolen" from Xetoxyc's web application](https://github.com/Xetoxyc/gothic-remake-savegame-editor/tree/main)
+- [Idea from Xetoxyc's web application](https://github.com/Xetoxyc/gothic-remake-savegame-editor/tree/main)
+
+Ported from version 1.1.0. On a real save, the export and edits matched it exactly. Upstream 1.7.0 differs in a few places:
+
+| Area | Python 1.7.0 | This tool |
+|---|---|---|
+| Finding the hero's inventory | Fixed the same way as here | Same |
+| Repeated items (two arrow stacks) | Merged into one entry; an edit changes every stack | Kept apart as `ItAm_Arrow` and `ItAm_Arrow#2` |
+| Very long quest names (about 120+ characters) | Shown as `(unknown)` | Read in full |
+
+Details in [Testing and confidence](DOCUMENTATION.md#testing-and-confidence).
+

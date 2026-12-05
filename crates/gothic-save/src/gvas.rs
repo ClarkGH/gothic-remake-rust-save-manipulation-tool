@@ -122,7 +122,6 @@ impl TypeName {
     }
 }
 
-/// Like `typename`, but keeps the nested parameters.
 pub(crate) fn typename_tree(b: &[u8], o: usize) -> Result<(TypeName, usize)> {
     typename_tree_at(b, o, 0)
 }
@@ -163,7 +162,6 @@ pub(crate) fn write_f32(b: &mut [u8], o: usize, v: f32) -> Result<()> {
     write_i32(b, o, v.to_bits() as i32)
 }
 
-/// UTF-8 FString encoding, as Python's `_fstring_bytes`.
 pub(crate) fn fstring_bytes(s: &str) -> Vec<u8> {
     let mut v = ((s.len() + 1) as i32).to_le_bytes().to_vec();
     v.extend_from_slice(s.as_bytes());

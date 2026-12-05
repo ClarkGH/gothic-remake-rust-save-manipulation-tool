@@ -33,6 +33,12 @@ gothic-remake-rust-save-manipulation-tool/
 └── README.md
 ```
 
+## Code conventions
+
+- The workspace is `cargo fmt`-clean; run it after edits.
+- Comments only say what the code can't: a rule, a gotcha, or what a returned tuple holds. Comments that repeated the code were removed.
+- The `///` lines on CLI arguments in `main.rs` are the `--help` text, so they stay.
+
 ## Oodle?
 
 Gothic 1 Remake savefiles are roughly "containers" that have 4 components. Containers consist of headers, a chunk table, compressed blobs, and a trailer of bytes. The header holds metadata, the chunks are compressed via Oodle Kraken, and then followed by the trailer.
@@ -107,6 +113,25 @@ flowchart TB
 ### Edit file keys
 
 Items, quests and attributes are named by their in-game ids, e.g. `ItMi_Gold`. When the same id appears more than once (two stacks of gold), the extras are numbered: `"ItMi_Gold#2"`. Numbering follows the order in the save, so an edit file only works with the save it was exported from. `pack` checks this with the SHA-256 recorded at export.
+
+## Testing and confidence
+
+The editor **should** work, but it is **untested in-game**: no edited save has been loaded in Gothic 1 Remake yet. Everything below checks the file, not the game.
+
+| Check | Result | Confidence |
+|---|---|---|
+| Unit tests (75) | Hand-built saves covering every edit type and the awkward cases (repeated items, a richer NPC, quests in nested containers, bad input) | High for the logic; the hand-built saves only mimic the real layout |
+| Real-save tests (7) | One real save (`G1R-007`, chapter 2) decompresses, validates, recompresses, and exports then packs back to the same data | High for this save; one save is a small sample |
+| Export vs the Python editor | All 995 entries (22 stats, 222 items, 679 quests, 72 story flags) matched Xetoxyc's Python editor (1.1.0) on `G1R-007`; quests, stats and story flags still match 1.7.0 | High |
+| Edits vs the Python editor | Six edits across every section, including quest states that grow and shrink, gave byte-identical save data to the Python editor (1.1.0) | High |
+| In-game load | Not done | Unknown |
+
+The Python comparison was run by hand and its script was then removed. The README's [Compared with Xetoxyc's Python editor](README.md#compared-with-xetoxycs-python-editor) section summarizes the list below and links the Python editor. Where the tool differs from the Python editor:
+
+- **Finding the hero's inventory:** both find it by its place in the save (`m_SavedPlayers` → `m_Inventory`). Python 1.1.0 guessed by the biggest stack instead, which picked an NPC once one out-stacked the hero; 1.7.0 made the same fix as this tool.
+- **Repeated items:** Python 1.7.0 merges every stack of an item into one entry, assuming they are duplicate copies, and an edit sets all of them. On `G1R-007` they are separate stacks (arrows 12 and 79), so this tool keeps them apart as `ItAm_Arrow` and `ItAm_Arrow#2`. If some game version really does store each slot twice, editing one copy may not stick; the in-game test would show it.
+- **Quest keys:** Python 1.7.0 accidentally looks only 130 bytes back for a quest's key, so keys longer than about 120 characters come back as `(unknown)`. This tool looks back 400 bytes, as 1.1.0 did. No key in `G1R-007` is that long.
+- **Slot name:** the Python editor reads it 5 bytes too early on current saves.
 
 ## Manual testing
 

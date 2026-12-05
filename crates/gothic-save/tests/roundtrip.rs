@@ -138,7 +138,6 @@ fn real_saves_round_trip() {
     }
 }
 
-/// Exporting a real save and packing it back unchanged must reproduce the same payload.
 #[test]
 fn real_saves_export_and_pack_unchanged() {
     let Some(oodle) = oodle() else { return };

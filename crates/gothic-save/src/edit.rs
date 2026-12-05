@@ -178,7 +178,6 @@ struct Plan<'a> {
     changes: Vec<String>,
 }
 
-/// Collects only the entries whose value differs from the save, checking each one.
 fn plan<'a>(keyed: &Keyed<'a>, side: &Sidecar, same_save: bool) -> Result<Plan<'a>> {
     let mut p = Plan {
         attributes: Vec::new(),
@@ -390,7 +389,7 @@ fn open(save: &[u8], oodle: &Oodle) -> Result<(Container, Vec<u8>)> {
     Ok((container, payload))
 }
 
-/// Builds the TOML edit file for a compressed save. `source` is only a label.
+/// `source` is only a label.
 pub fn export(save: &[u8], source: &str, oodle: &Oodle) -> Result<String> {
     let (container, payload) = open(save, oodle)?;
     let side =
@@ -408,7 +407,6 @@ pub struct Packed {
     pub changes: Vec<String>,
 }
 
-/// Applies an edit file to the original compressed save and returns the new save.
 pub fn pack(save: &[u8], sidecar: &str, opts: PackOptions, oodle: &Oodle) -> Result<Packed> {
     let side = Sidecar::parse(sidecar).stage("parse")?;
     let actual = sha256_hex(save);
@@ -616,7 +614,6 @@ mod tests {
         Oodle::load().map_err(|e| eprintln!("skipping: {e}")).ok()
     }
 
-    /// A container around the sample payload, compressed by the real library.
     fn sample_save(oodle: &Oodle) -> Vec<u8> {
         let mut d = b"GSAV\0\0\0\0\0".to_vec();
         d.extend_from_slice(&100i64.to_le_bytes());

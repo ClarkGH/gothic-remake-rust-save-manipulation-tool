@@ -8,29 +8,15 @@ use crate::oodle::Oodle;
 
 pub const MAGIC_NUMBER: [u8; 4] = [0xc1, 0x83, 0x2a, 0x9e];
 
-/// Header offset of the u32 "end of compressed data" field.
 const DATA_END_OFF: usize = 5;
 
 pub struct Container {
-    /// Full original container data bytes
     data: Vec<u8>,
-
-    /// Byte offset of the ASCII "Oodle" marker
     oo_str: usize,
-
-    /// Total uncompressed size from header
     total: usize,
-
-    /// Byte offset where the chunk table starts
     rec0: usize,
-
-    /// *compressed* and *uncompressed* sizes per chunk
     recs: Vec<(usize, usize)>,
-
-    /// Byte offset where the compressed chunks start
     data_start: usize,
-
-    /// Start of trailer first byte
     data_end: usize,
 }
 
@@ -179,7 +165,6 @@ impl Container {
         Ok(out)
     }
 
-    /// Recompresses `payload` into a new save, keeping this container's header and trailer.
     pub fn rebuild(&self, oodle: &Oodle, payload: &[u8]) -> Result<Vec<u8>> {
         // An empty payload writes total == compressed total == 0, and parse then finds
         // the wrong copy of the total. Python has the same flaw.
@@ -210,7 +195,6 @@ impl Container {
         Ok(out)
     }
 
-    /// Header plus chunk table for `recs`, with the 4 size fields rewritten.
     fn rebuild_header(&self, recs: &[(usize, usize)], new_total: usize) -> Result<Vec<u8>> {
         let sumcomp: usize = recs.iter().map(|&(c, _)| c).sum();
         let table_len = recs.len() * 16;
